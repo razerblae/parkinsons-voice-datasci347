@@ -3,7 +3,8 @@
 __pycache__/
 *.py[cod]
 
-# The original course handout and proposal are local reference files.
-DATASCI 347 Course Project - 2026 Fall.docx
-DATASCI347 Final Project.pptx
+# Course handouts and slides are local reference files.
+/DATASCI 347 Course Project - 2026 Fall.docx
+/Project_instructions.docx
+/*.pptx
 data_parkinsons/**/*.names

@@ -1,4 +1,4 @@
-"""Plot the study results in grayscale for the README and presentation."""
+"""Plot the detection study results in grayscale."""
 
 import argparse
 from pathlib import Path

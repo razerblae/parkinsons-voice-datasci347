@@ -10,17 +10,16 @@ import numpy as np
 import pandas as pd
 import sklearn
 from scipy.stats import spearmanr
-from sklearn.dummy import DummyRegressor
-from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
-from sklearn.linear_model import LogisticRegression, Ridge
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import balanced_accuracy_score, f1_score, roc_auc_score
-from sklearn.model_selection import GroupKFold, StratifiedKFold
+from sklearn.model_selection import StratifiedKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 SEED = 347
 REPEATS = 10
 FOLDS = 4
@@ -74,7 +73,7 @@ def detection_data(path):
         or set(data.columns) != {"name", "status", *FEATURE_SETS[ALL]}
         or set(data["status"]) != {0, 1}
     ):
-        raise ValueError("Expected the complete Oxford detection CSV and unique recording names.")
+        raise ValueError("Expected the UCI detection CSV with complete values and unique recording names.")
     speaker = data["name"].str.rsplit("_", n=1).str[0]
     labels = data["status"].groupby(speaker)
     if not labels.nunique().eq(1).all():
@@ -322,58 +321,6 @@ def classification(data_dir, output_dir):
     return summary
 
 
-def telemonitoring(data_dir, output_dir):
-    data = pd.read_csv(data_dir / "telemonitoring" / "parkinsons_updrs.data")
-    targets = ["motor_UPDRS", "total_UPDRS"]
-    context = ["age", "sex", "test_time"]
-    ids = data["subject#"]
-    excluded = {"subject#", *targets, *context}
-    acoustic = [name for name in data if name not in excluded]
-    if data.isna().any().any() or len(acoustic) != 16:
-        raise ValueError("Expected complete telemonitoring data with 16 acoustic features.")
-    x = {
-        "Age, sex, day": data[context],
-        "Voice only": data[acoustic],
-        "Voice + age, sex, day": data[acoustic + context],
-    }
-    splitter = GroupKFold(n_splits=5, shuffle=True, random_state=SEED)
-    results = []
-    for target in targets:
-        y = data[target].to_numpy()
-        predictions = {("Median baseline", "No predictors"): np.empty(len(y))}
-        predictions.update({
-            (model, name): np.empty(len(y)) for model in ("Ridge", "Random forest") for name in x
-        })
-        for fold, (train, test) in enumerate(splitter.split(data, y, ids)):
-            dummy = DummyRegressor(strategy="median").fit(data.iloc[train], y[train])
-            predictions["Median baseline", "No predictors"][test] = dummy.predict(data.iloc[test])
-            for name, subset in x.items():
-                models = {
-                    "Ridge": make_pipeline(StandardScaler(), Ridge(alpha=10)),
-                    "Random forest": RandomForestRegressor(
-                        n_estimators=150, max_features=0.7, min_samples_leaf=8,
-                        random_state=SEED + fold, n_jobs=2,
-                    ),
-                }
-                for model_name, model in models.items():
-                    model.fit(subset.iloc[train], y[train])
-                    predictions[model_name, name][test] = model.predict(subset.iloc[test])
-        for (model, name), predicted in predictions.items():
-            person_mae = pd.Series(np.abs(y - predicted)).groupby(ids).mean()
-            results.append({
-                "target": target, "features": name, "model": model,
-                "speaker_weighted_mae": person_mae.mean(),
-            })
-        print(f"Telemonitoring: {target} complete", flush=True)
-    pd.DataFrame(results).to_csv(output_dir / "telemonitoring_metrics.csv", index=False)
-    recordings_per_person = ids.value_counts()
-    return {
-        "recordings": len(data), "speaker_ids": ids.nunique(), "voice_features": len(acoustic),
-        "recordings_per_id": [int(recordings_per_person.min()), int(recordings_per_person.max())],
-        "age_range": [int(data["age"].min()), int(data["age"].max())],
-    }
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data_parkinsons")
@@ -381,11 +328,8 @@ def main():
     args = parser.parse_args()
     args.output_dir.mkdir(exist_ok=True, parents=True)
     start = time.monotonic()
-    detection = classification(args.data_dir, args.output_dir)
-    monitoring = telemonitoring(args.data_dir, args.output_dir)
     summary = {
-        "detection": detection,
-        "telemonitoring": monitoring,
+        "detection": classification(args.data_dir, args.output_dir),
         "protocol": {"seed": SEED, "repeats": REPEATS, "folds": FOLDS,
                      "bootstraps": BOOTSTRAPS, "permutations_per_feature_per_fold": PERMUTATIONS},
         "environment": {

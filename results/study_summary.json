@@ -15,19 +15,6 @@
     "rank_spearman": 0.4511575381140599,
     "ppe_spread1_speaker_spearman": 0.9754398826979471
   },
-  "telemonitoring": {
-    "recordings": 5875,
-    "speaker_ids": 42,
-    "voice_features": 16,
-    "recordings_per_id": [
-      101,
-      168
-    ],
-    "age_range": [
-      36,
-      85
-    ]
-  },
   "protocol": {
     "seed": 347,
     "repeats": 10,
