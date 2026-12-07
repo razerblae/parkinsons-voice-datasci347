@@ -1,0 +1,43 @@
+{
+  "detection": {
+    "recordings": 195,
+    "speaker_ids": 32,
+    "feature_count": 22,
+    "parkinsons_ids": 24,
+    "control_ids": 8,
+    "parkinsons_recordings": 147,
+    "control_recordings": 48,
+    "recordings_per_id": [
+      6,
+      7
+    ],
+    "recording_split_speaker_overlap_rate": 1.0,
+    "rank_spearman": 0.4511575381140599,
+    "ppe_spread1_speaker_spearman": 0.9754398826979471
+  },
+  "telemonitoring": {
+    "recordings": 5875,
+    "speaker_ids": 42,
+    "voice_features": 16,
+    "recordings_per_id": [
+      101,
+      168
+    ],
+    "age_range": [
+      36,
+      85
+    ]
+  },
+  "protocol": {
+    "seed": 347,
+    "repeats": 10,
+    "folds": 4,
+    "bootstraps": 2000,
+    "permutations_per_feature_per_fold": 20
+  },
+  "environment": {
+    "python": "3.9.6",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "scikit_learn": "1.6.1"
+  }
+}

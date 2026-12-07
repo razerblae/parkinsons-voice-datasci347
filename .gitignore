@@ -1,0 +1,9 @@
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+
+# The original course handout and proposal are local reference files.
+DATASCI 347 Course Project - 2026 Fall.docx
+DATASCI347 Final Project.pptx
+data_parkinsons/**/*.names
